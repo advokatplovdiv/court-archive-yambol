@@ -1,0 +1,45 @@
+name: Courts archive
+
+on:
+  schedule:
+    - cron: "37 1,7,13,19 * * *"
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Колко минути да работи"
+        default: "320"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: archive
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    if: github.repository != 'advokatplovdiv/court-archive-template'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq poppler-utils antiword
+          pip install -q requests beautifulsoup4 striprtf
+      - name: Run
+        env:
+          MAX_MINUTES: ${{ github.event.inputs.minutes || '320' }}
+          MAIL_FROM: ${{ secrets.MAIL_FROM }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+        run: |
+          git config user.name "archive-bot"
+          git config user.email "archive-bot@users.noreply.github.com"
+          python scrape.py
