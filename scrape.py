@@ -12,6 +12,7 @@ import gzip
 import io
 import json
 import os
+import random
 import re
 import shutil
 import subprocess
@@ -29,7 +30,8 @@ _CF = Path(__file__).resolve().parent / "courts.json"
 COURTS = json.loads(_CF.read_text(encoding="utf-8")) if _CF.exists() else {}
 START_LIMIT = dt.date(2015, 1, 1)      # докъде назад
 UPDATE_WEEKS = 4                         # след като стигне 2015 г., всеки път преглежда последните 4 седмици
-PAUSE = float(os.environ.get("PAUSE", "1.0"))          # секунди между заявките
+PAUSE = float(os.environ.get("PAUSE", "2.0"))          # секунди между заявките
+JITTER = float(os.environ.get("JITTER", "1.0"))        # плюс случайни 0..JITTER секунди
 MAX_MINUTES = float(os.environ.get("MAX_MINUTES", "320"))
 COMMIT_EVERY = 30 * 60                   # междинно записване в GitHub на всеки 30 минути
 FAIL_LIMIT = 10                          # след толкова поредни отказа на сървъра - пауза
@@ -154,7 +156,7 @@ def fetch_list(base, d1, d2, kind=""):
     for attempt in range(3):
         try:
             r = S.get(url, timeout=120)
-            time.sleep(PAUSE)
+            time.sleep(PAUSE + random.uniform(0, JITTER))
             if r.status_code == 200 and "Fatal error" not in r.text:
                 server_ok(True, url)
                 return parse_list(r.text)
@@ -237,7 +239,7 @@ def download(guid):
     for attempt in range(3):
         try:
             r = S.get(url, timeout=120)
-            time.sleep(PAUSE)
+            time.sleep(PAUSE + random.uniform(0, JITTER))
             if r.status_code == 200 and r.content:
                 server_ok(True, url)
                 return r.content, r.headers.get("Content-Type", "")
