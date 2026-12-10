@@ -30,8 +30,8 @@ _CF = Path(__file__).resolve().parent / "courts.json"
 COURTS = json.loads(_CF.read_text(encoding="utf-8")) if _CF.exists() else {}
 START_LIMIT = dt.date(2015, 1, 1)      # докъде назад
 UPDATE_WEEKS = 4                         # след като стигне 2015 г., всеки път преглежда последните 4 седмици
-PAUSE = float(os.environ.get("PAUSE", "2.0"))          # секунди между заявките
-JITTER = float(os.environ.get("JITTER", "1.0"))        # плюс случайни 0..JITTER секунди
+PAUSE = float(os.environ.get("PAUSE", "1.0"))          # секунди между заявките
+JITTER = float(os.environ.get("JITTER", "0.0"))        # плюс случайни 0..JITTER секунди
 MAX_MINUTES = float(os.environ.get("MAX_MINUTES", "320"))
 COMMIT_EVERY = 30 * 60                   # междинно записване в GitHub на всеки 30 минути
 FAIL_LIMIT = 10                          # след толкова поредни отказа на сървъра - пауза
