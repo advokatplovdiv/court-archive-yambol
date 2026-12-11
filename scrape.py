@@ -1,6 +1,6 @@
 """Сваля публикуваните съдебни актове на съдилищата от courts.json.
 
-Обхожда сайтовете на съдилищата седмица по седмица, от най-новото назад до 2020 г.
+Обхожда сайтовете на съдилищата седмица по седмица, от най-новото назад до 2021 г.
 За всеки акт с файл сваля файла от ЕПЕП, извлича текста и го пази заедно с
 данните за делото (съд, вид и номер на делото, съдия-докладчик, вид акт, дата).
 
@@ -28,8 +28,8 @@ from bs4 import BeautifulSoup
 # Съдилищата са в courts.json: {"os_sofia": "https://sofia-os.justice.bg/bg/12615", ...}
 _CF = Path(__file__).resolve().parent / "courts.json"
 COURTS = json.loads(_CF.read_text(encoding="utf-8")) if _CF.exists() else {}
-START_LIMIT = dt.date(2020, 1, 1)      # докъде назад (по-старите - от dela.bg, court-archive-dela)
-UPDATE_WEEKS = 4                         # след като стигне 2020 г., всеки път преглежда последните 4 седмици
+START_LIMIT = dt.date(2021, 1, 1)      # докъде назад (по-старите - от dela.bg, court-archive-dela)
+UPDATE_WEEKS = 4                         # след като стигне 2021 г., всеки път преглежда последните 4 седмици
 PAUSE = float(os.environ.get("PAUSE", "1.0"))          # секунди между заявките
 JITTER = float(os.environ.get("JITTER", "0.0"))        # плюс случайни 0..JITTER секунди
 MAX_MINUTES = float(os.environ.get("MAX_MINUTES", "320"))
