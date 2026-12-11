@@ -1,6 +1,6 @@
 """Сваля публикуваните съдебни актове на съдилищата от courts.json.
 
-Обхожда сайтовете на съдилищата седмица по седмица, от най-новото назад до 2015 г.
+Обхожда сайтовете на съдилищата седмица по седмица, от най-новото назад до 2020 г.
 За всеки акт с файл сваля файла от ЕПЕП, извлича текста и го пази заедно с
 данните за делото (съд, вид и номер на делото, съдия-докладчик, вид акт, дата).
 
@@ -28,8 +28,8 @@ from bs4 import BeautifulSoup
 # Съдилищата са в courts.json: {"os_sofia": "https://sofia-os.justice.bg/bg/12615", ...}
 _CF = Path(__file__).resolve().parent / "courts.json"
 COURTS = json.loads(_CF.read_text(encoding="utf-8")) if _CF.exists() else {}
-START_LIMIT = dt.date(2015, 1, 1)      # докъде назад
-UPDATE_WEEKS = 4                         # след като стигне 2015 г., всеки път преглежда последните 4 седмици
+START_LIMIT = dt.date(2020, 1, 1)      # докъде назад (по-старите - от dela.bg, court-archive-dela)
+UPDATE_WEEKS = 4                         # след като стигне 2020 г., всеки път преглежда последните 4 седмици
 PAUSE = float(os.environ.get("PAUSE", "1.0"))          # секунди между заявките
 JITTER = float(os.environ.get("JITTER", "0.0"))        # плюс случайни 0..JITTER секунди
 MAX_MINUTES = float(os.environ.get("MAX_MINUTES", "320"))
@@ -234,15 +234,26 @@ def note_failed(base, day, kind):
 
 # ---------- сваляне и текст ----------
 
+def is_blank(data):
+    """Празен файл: 0 байта или HTML само със скрипта на сървъра (f5_cspm), без текст."""
+    if len(data) > 5000:
+        return False
+    return not re.sub(rb"(?is)<script.*?</script>", b"", data).strip()
+
+
 def download(guid):
     url = f"https://ecase.justice.bg/act/getactpublicfile?guid={guid}"
     for attempt in range(3):
         try:
             r = S.get(url, timeout=120)
             time.sleep(PAUSE + random.uniform(0, JITTER))
-            if r.status_code == 200 and r.content:
+            if r.status_code == 200 and r.content and not is_blank(r.content):
                 server_ok(True, url)
                 return r.content, r.headers.get("Content-Type", "")
+            if r.status_code == 200:          # сървърът отговаря, но файлът е празен - не е отказ
+                server_ok(True, url)
+                log(f"  файл {guid}: празен")
+                return b"", ""
             log(f"  файл {guid}: {r.status_code}")
             server_ok(False, url)
             return None, ""
@@ -418,6 +429,11 @@ def fetch_act(court, store, r):
     data, ctype = download(r["guid"])
     if data is None:
         return False
+    if not data:                                 # празен файл в ЕПЕП - в state/empty.txt (досваля се от dela.bg)
+        STATE.mkdir(exist_ok=True)
+        with open(STATE / "empty.txt", "a", encoding="utf-8") as f:
+            f.write(f"{court}\t{r['act_date']}\t{r['case_kind']}\t{r['case_no']}/{r['case_year']}\t{r['guid']}\n")
+        return True
     fmt, text = to_text(data)
     rec = dict(r, court=court, fmt=fmt, text=clean(text))
     if r["motives_guid"]:
